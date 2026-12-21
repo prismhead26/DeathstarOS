@@ -1,7 +1,7 @@
 {
   "productName": "DeathstarOS",
-  "version": "0.1.0",
-  "identifier": "com.deathstar.os",
+  "version": "0.2.0",
+  "identifier": "com.prismhead26.deathstaros",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5173",
@@ -10,7 +10,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "app",
+      "dmg"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -19,30 +22,34 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "minimumSystemVersion": "10.15",
+      "minimumSystemVersion": "13.0",
       "entitlements": null,
       "exceptionDomain": null,
       "frameworks": [],
       "providerShortName": null,
       "signingIdentity": null,
       "infoPlist": "Info.plist"
-    }
+    },
+    "category": "Utility",
+    "shortDescription": "macOS system controls"
   },
   "app": {
-    "withGlobalTauri": true,
+    "withGlobalTauri": false,
     "windows": [
       {
+        "label": "main",
         "title": "DeathstarOS",
-        "width": 600,
-        "height": 800,
+        "width": 440,
+        "height": 720,
+        "minWidth": 380,
+        "minHeight": 480,
         "resizable": true,
-        "fullscreen": false,
-        "decorations": true,
-        "transparent": false
+        "center": true,
+        "backgroundColor": "#0b0b0f"
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
     }
   },
   "plugins": {}

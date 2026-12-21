@@ -1,9 +1,6 @@
 {
   "identifier": "default",
-  "description": "Default permissions for the application",
+  "description": "Only the core window/event APIs. System access goes through the app's own commands.",
   "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "shell:allow-execute"
-  ]
+  "permissions": ["core:default"]
 }

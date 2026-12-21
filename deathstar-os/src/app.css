@@ -1,34 +1,134 @@
 @import "tailwindcss";
 
-/* Slider thumb — not expressible via Tailwind utilities */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  border-radius: 3px;
-  outline: none;
-  width: 100%;
+/*
+ * DeathstarOS design tokens. Components use the semantic names (bg-surface,
+ * text-muted, ...), never raw colors, so light/dark and future themes are a
+ * change here only. See docs/DESIGN-SYSTEM.md.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Light */
+  --ds-bg: #f2f2f5;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #ececf1;
+  --ds-border: rgb(0 0 0 / 0.08);
+  --ds-text: #16161a;
+  --ds-text-muted: #5d5d68;
+  --ds-text-faint: #8c8c97;
+  --ds-accent: #0a72f0;
+  --ds-on-accent: #ffffff;
+  --ds-success: #1f9d55;
+  --ds-warn: #d9730d;
+  --ds-danger: #d63a3a;
+  --ds-focus-mode: #6e56cf;
+  --ds-sun: #e5a50a;
+  --ds-track: #dcdce3;
+  --ds-ring: rgb(10 114 240 / 0.45);
 }
 
-input[type="range"]:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ds-bg: #0b0b0f;
+    --ds-surface: #17171d;
+    --ds-surface-2: #22222a;
+    --ds-border: rgb(255 255 255 / 0.07);
+    --ds-text: #f4f4f6;
+    --ds-text-muted: #a1a1ad;
+    --ds-text-faint: #6b6b78;
+    --ds-accent: #3b8bff;
+    --ds-on-accent: #ffffff;
+    --ds-success: #34c759;
+    --ds-warn: #ff9f0a;
+    --ds-danger: #ff5c5c;
+    --ds-focus-mode: #8e7bff;
+    --ds-sun: #ffcc33;
+    --ds-track: #2c2c36;
+    --ds-ring: rgb(59 139 255 / 0.55);
+  }
 }
 
-.thumb-blue::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #3b82f6;
-  cursor: pointer;
+@theme inline {
+  --color-bg: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-surface-2: var(--ds-surface-2);
+  --color-line: var(--ds-border);
+  --color-fg: var(--ds-text);
+  --color-muted: var(--ds-text-muted);
+  --color-faint: var(--ds-text-faint);
+  --color-accent: var(--ds-accent);
+  --color-on-accent: var(--ds-on-accent);
+  --color-success: var(--ds-success);
+  --color-warn: var(--ds-warn);
+  --color-danger: var(--ds-danger);
+  --color-focus-mode: var(--ds-focus-mode);
+  --color-sun: var(--ds-sun);
+  --color-track: var(--ds-track);
+  --color-ring: var(--ds-ring);
 }
 
-.thumb-yellow::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #eab308;
-  cursor: pointer;
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.18);
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}
+
+/* Range input: the only control that needs vendor pseudo-elements. */
+@layer components {
+  .ds-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--range-color, var(--ds-accent)) 0 var(--fill, 0%),
+      var(--ds-track) var(--fill, 0%) 100%
+    );
+    cursor: pointer;
+  }
+  .ds-range:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .ds-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    transition: transform 120ms var(--ease-snappy);
+  }
+  .ds-range:active::-webkit-slider-thumb {
+    transform: scale(1.08);
+  }
 }

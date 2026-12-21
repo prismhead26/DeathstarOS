@@ -1,30 +1,58 @@
 <script lang="ts">
-  import AudioControl from './lib/components/AudioControl.svelte';
-  import MicrophoneControl from './lib/components/MicrophoneControl.svelte';
-  import CameraControl from './lib/components/CameraControl.svelte';
-  import NetworkControl from './lib/components/NetworkControl.svelte';
-  import BrightnessControl from './lib/components/BrightnessControl.svelte';
-  import FocusControl from './lib/components/FocusControl.svelte';
+  import { onMount } from 'svelte';
+  import { useSystem } from './lib/system.svelte';
+  import Connectivity from './lib/features/Connectivity.svelte';
+  import Sound from './lib/features/Sound.svelte';
+  import Display from './lib/features/Display.svelte';
+  import Privacy from './lib/features/Privacy.svelte';
+  import Badge from './lib/ui/Badge.svelte';
+  import Button from './lib/ui/Button.svelte';
+  import Icon from './lib/ui/Icon.svelte';
+
+  const store = useSystem();
+
+  onMount(() => store.start());
+
+  const time = $derived(
+    store.lastUpdated?.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) ?? '—',
+  );
 </script>
 
-<main class="min-h-screen bg-zinc-900 flex justify-center px-5 py-8 box-border">
-  <div class="w-full max-w-lg">
-    <header class="text-center mb-8 pb-6 border-b border-zinc-700">
-      <h1 class="text-3xl font-bold text-white m-0 mb-2">DeathstarOS</h1>
-      <p class="text-zinc-500 text-sm m-0">System Control Center</p>
-    </header>
-
-    <div class="flex flex-col gap-4">
-      <AudioControl />
-      <MicrophoneControl />
-      <CameraControl />
-      <NetworkControl />
-      <BrightnessControl />
-      <FocusControl />
+<main class="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 pt-5 pb-4">
+  <header class="flex items-center gap-2.5">
+    <span class="grid size-9 place-items-center rounded-full bg-fg text-bg">
+      <Icon name="logo" size={20} />
+    </span>
+    <div class="flex flex-col leading-tight">
+      <h1 class="text-[17px] font-bold tracking-tight">DeathstarOS</h1>
+      <span class="text-[12px] text-muted">Control center</span>
     </div>
+    <div class="ml-auto flex items-center gap-1.5">
+      {#if !store.backend.live}
+        <Badge>Preview</Badge>
+      {:else if store.status === 'live'}
+        <Badge tone="success">Live</Badge>
+      {:else if store.status === 'offline'}
+        <Badge tone="danger">Offline</Badge>
+      {:else if store.status === 'paused'}
+        <Badge>Paused</Badge>
+      {/if}
+      <Button variant="ghost" icon="refresh" label="Refresh now" onclick={() => store.refresh()} />
+    </div>
+  </header>
 
-    <footer class="mt-8 pt-6 border-t border-zinc-700 text-center">
-      <p class="text-zinc-600 text-xs m-0">Built with Tauri + Svelte · macOS</p>
-    </footer>
-  </div>
+  {#if store.snapshot === null}
+    <div class="grid flex-1 place-items-center text-[13px] text-muted" aria-busy="true">
+      {store.status === 'offline' ? "Couldn't reach the system. Retrying…" : 'Reading your Mac…'}
+    </div>
+  {:else}
+    <Connectivity />
+    <Sound />
+    <Display />
+    <Privacy />
+  {/if}
+
+  <footer class="mt-auto pt-2 text-center text-[11px] text-faint">
+    Updated {time} · v{__APP_VERSION__}
+  </footer>
 </main>
