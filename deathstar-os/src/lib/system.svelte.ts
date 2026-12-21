@@ -40,7 +40,8 @@ export class SystemStore {
     this.#inFlight ??= (async () => {
       try {
         const next = await this.backend.getSnapshot();
-        this.snapshot = mergeSnapshot(this.snapshot, next, this.#holds, this.#now());
+        // $state.snapshot: a plain copy (structuredClone can't clone reactive proxies).
+        this.snapshot = mergeSnapshot($state.snapshot(this.snapshot), next, this.#holds, this.#now());
         this.lastUpdated = new Date(this.#now());
         if (this.status !== 'paused') this.status = 'live';
       } catch (e) {

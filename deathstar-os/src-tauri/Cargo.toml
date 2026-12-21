@@ -31,5 +31,10 @@ opt-level = "s"
 panic = "abort"
 strip = true
 
+# Never strip build-time code (build scripts, proc-macros). On macOS a stripped
+# proc-macro dylib can't be loaded ("can't find crate for proc_macro_hack").
+[profile.release.build-override]
+strip = false
+
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "macros", "process", "time"] }
