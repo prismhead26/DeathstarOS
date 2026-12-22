@@ -69,4 +69,11 @@ describe('App', () => {
     expect(await screen.findByText('Off for every app')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Camera' }).getAttribute('aria-checked')).toBe('false');
   });
+
+  it('warns when an app kept the camera after it was turned off', async () => {
+    const { backend } = setup();
+    backend.state.camera = { value: { in_use: true, policy: 'blocked', pending: false }, error: null };
+    await fireEvent.click(await screen.findByRole('button', { name: 'Refresh now' }));
+    expect(await screen.findByText(/keeps it until you quit it/)).toBeTruthy();
+  });
 });

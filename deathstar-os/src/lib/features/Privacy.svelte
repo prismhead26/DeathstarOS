@@ -50,6 +50,13 @@
     />
   </div>
 
+  {#if blocked && cam?.in_use}
+    <Notice
+      tone="error"
+      message="An app that already had the camera open keeps it until you quit it (Cmd+Q). New camera use is blocked."
+    />
+  {/if}
+
   {#if cam?.pending}
     <Notice
       message="Approve “DeathstarOS: Camera Off” in System Settings → Device Management to finish."

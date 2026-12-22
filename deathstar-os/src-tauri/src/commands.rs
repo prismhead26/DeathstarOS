@@ -259,10 +259,9 @@ fn read_camera(state: &AppState) -> Result<Camera, String> {
     {
         *requested = None;
     }
-    let in_use = match policy {
-        CameraPolicy::Blocked => false,
-        CameraPolicy::Allowed => macos::camera_in_use()?,
-    };
+    // Still read when blocked: the restriction only stops new camera sessions,
+    // so an app that already had it open keeps it until it quits.
+    let in_use = macos::camera_in_use()?;
     Ok(Camera { in_use, policy, pending: requested.is_some() })
 }
 
