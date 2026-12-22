@@ -1,3 +1,4 @@
+mod camera_policy;
 mod commands;
 mod macos;
 mod parse;
@@ -16,6 +17,7 @@ pub fn run() {
             commands::set_wifi,
             commands::set_bluetooth,
             commands::set_brightness,
+            commands::set_camera_blocked,
             commands::open_settings,
         ])
         .run(tauri::generate_context!())

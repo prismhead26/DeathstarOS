@@ -11,5 +11,6 @@ export const tauriBackend: Backend = {
   setWifi: (enabled) => invoke('set_wifi', { enabled }),
   setBluetooth: (enabled) => invoke('set_bluetooth', { enabled }),
   setBrightness: (level) => invoke('set_brightness', { level }),
+  setCameraBlocked: (blocked) => invoke('set_camera_blocked', { blocked }),
   openSettings: (pane) => invoke('open_settings', { pane }),
 };

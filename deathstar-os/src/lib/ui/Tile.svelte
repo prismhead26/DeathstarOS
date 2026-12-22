@@ -26,8 +26,8 @@
   } = $props();
 
   const toneBg: Record<Tone, string> = {
-    accent: 'bg-accent text-on-accent',
-    'focus-mode': 'bg-focus-mode text-on-accent',
+    accent: 'bg-accent text-on-accent shadow-[0_4px_14px_-4px_var(--ds-accent)]',
+    'focus-mode': 'bg-focus-mode text-on-accent shadow-[0_4px_14px_-4px_var(--ds-focus-mode)]',
   };
   const subtitle = $derived(status ?? (on === null ? '—' : on ? 'On' : 'Off'));
 </script>
@@ -41,7 +41,7 @@
   {onclick}
   class="group flex flex-col items-start gap-3 rounded-card border border-line bg-surface p-3.5 text-left
          shadow-card transition-[transform,background-color] duration-150 ease-snappy
-         enabled:hover:bg-surface-2 enabled:active:scale-[0.97]
+         enabled:hover:-translate-y-px enabled:active:scale-[0.97]
          disabled:opacity-55 disabled:cursor-not-allowed"
 >
   <span

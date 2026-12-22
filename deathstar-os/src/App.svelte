@@ -18,9 +18,12 @@
   );
 </script>
 
-<main class="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 pt-5 pb-4">
-  <header class="flex items-center gap-2.5">
-    <span class="grid size-9 place-items-center rounded-full bg-fg text-bg">
+<!-- The title bar is hidden; this strip is where the window is dragged and the traffic lights sit. -->
+<div class="fixed inset-x-0 top-0 z-10 h-7" data-tauri-drag-region></div>
+
+<main class="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 pt-9 pb-4">
+  <header class="flex items-center gap-2.5" data-tauri-drag-region>
+    <span class="grid size-9 place-items-center rounded-full bg-accent text-on-accent shadow-[0_4px_14px_-4px_var(--ds-accent)]">
       <Icon name="logo" size={20} />
     </span>
     <div class="flex flex-col leading-tight">

@@ -18,12 +18,21 @@ export interface Bluetooth {
   can_toggle: boolean;
 }
 
+export interface Camera {
+  /** Some app is using a camera right now. */
+  in_use: boolean;
+  /** 'blocked' = the camera-off restriction is installed: no app can use it. */
+  policy: 'allowed' | 'blocked';
+  /** The camera-off profile is waiting for approval in System Settings. */
+  pending: boolean;
+}
+
 export interface Snapshot {
   audio: Probe<VolumeSettings>;
   wifi: Probe<boolean>;
   bluetooth: Probe<Bluetooth>;
   brightness: Probe<number>;
-  camera_in_use: Probe<boolean>;
+  camera: Probe<Camera>;
   focus: Probe<boolean>;
 }
 
@@ -35,7 +44,8 @@ export type SettingsPane =
   | 'sound'
   | 'displays'
   | 'bluetooth'
-  | 'wifi';
+  | 'wifi'
+  | 'profiles';
 
 export interface Backend {
   /** True when talking to the real Mac, false for the preview/mock. */
@@ -48,5 +58,7 @@ export interface Backend {
   setWifi(enabled: boolean): Promise<void>;
   setBluetooth(enabled: boolean): Promise<void>;
   setBrightness(level: number): Promise<void>;
+  /** true: hand macOS the camera-off profile to approve. false: remove it (admin prompt). */
+  setCameraBlocked(blocked: boolean): Promise<void>;
   openSettings(pane: SettingsPane): Promise<void>;
 }

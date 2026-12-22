@@ -6,7 +6,9 @@ import { HOLD_MS, mergeSnapshot, type Field, type Holds } from './merge';
 export type Area = 'sound' | 'connectivity' | 'display' | 'privacy';
 export type Status = 'loading' | 'live' | 'paused' | 'offline';
 
+/** Refresh every 3 s while you're looking, 15 s in the background, never while hidden. */
 export const POLL_MS = 3000;
+export const POLL_IDLE_MS = 15000;
 const SLIDER_DEBOUNCE_MS = 80;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -24,10 +26,12 @@ export class SystemStore {
     privacy: null,
   });
 
+  /** A camera change is waiting on macOS (approval or password prompt). */
+  cameraBusy = $state(false);
+
   readonly backend: Backend;
   #holds: Holds = {};
   #inFlight: Promise<void> | null = null;
-  #timer: ReturnType<typeof setInterval> | undefined;
   #now: () => number;
 
   constructor(backend: Backend, opts: { now?: () => number } = {}) {
@@ -41,7 +45,10 @@ export class SystemStore {
       try {
         const next = await this.backend.getSnapshot();
         // $state.snapshot: a plain copy (structuredClone can't clone reactive proxies).
-        this.snapshot = mergeSnapshot($state.snapshot(this.snapshot), next, this.#holds, this.#now());
+        const current = $state.snapshot(this.snapshot);
+        const merged = mergeSnapshot(current, next, this.#holds, this.#now());
+        // Nothing changed: leave the state alone, so nothing re-renders.
+        if (!current || JSON.stringify(merged) !== JSON.stringify(current)) this.snapshot = merged;
         this.lastUpdated = new Date(this.#now());
         if (this.status !== 'paused') this.status = 'live';
       } catch (e) {
@@ -54,29 +61,40 @@ export class SystemStore {
     return this.#inFlight;
   }
 
-  /** Starts polling; pauses while the window is hidden. Returns a stop function. */
+  /**
+   * Starts polling: every POLL_MS while the window has focus, POLL_IDLE_MS
+   * when it doesn't, and not at all while it's hidden. Returns a stop function.
+   */
   start(): () => void {
-    const tick = () => {
-      if (typeof document !== 'undefined' && document.hidden) {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const schedule = () => {
+      clearTimeout(timer);
+      if (stopped) return;
+      if (document.hidden) {
         this.status = 'paused';
         return;
       }
-      void this.refresh();
+      const delay = document.hasFocus() ? POLL_MS : POLL_IDLE_MS;
+      timer = setTimeout(() => void this.refresh().then(schedule), delay);
     };
-    const onVisible = () => {
-      if (!document.hidden) {
-        if (this.status === 'paused') this.status = 'live';
-        void this.refresh();
-      }
+    const wake = () => {
+      if (document.hidden) return schedule();
+      if (this.status === 'paused') this.status = 'live';
+      void this.refresh().then(schedule);
     };
-    void this.refresh();
-    this.#timer = setInterval(tick, POLL_MS);
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', onVisible);
+
+    void this.refresh().then(schedule);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('blur', schedule);
     return () => {
-      clearInterval(this.#timer);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', onVisible);
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('blur', schedule);
       this.#outputVolume.flush();
       this.#inputVolume.flush();
       this.#brightness.flush();
@@ -169,6 +187,26 @@ export class SystemStore {
     this.#hold('brightness');
     this.#brightness(v);
     if (final) this.#brightness.flush();
+  }
+
+  // ---- Privacy ----
+  /**
+   * Blocks the camera for every app (macOS asks you to approve it in System
+   * Settings), or allows it again (macOS asks for your password).
+   */
+  async setCameraBlocked(blocked: boolean) {
+    const cam = this.snapshot?.camera.value;
+    if (cam) {
+      if (blocked) cam.pending = true;
+      else Object.assign(cam, { policy: 'allowed', pending: false });
+    }
+    this.cameraBusy = true;
+    try {
+      await this.#act('privacy', ['camera'], () => this.backend.setCameraBlocked(blocked));
+      await this.refresh();
+    } finally {
+      this.cameraBusy = false;
+    }
   }
 
   openSettings(pane: SettingsPane, area: Area) {

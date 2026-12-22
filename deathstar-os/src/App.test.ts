@@ -49,4 +49,24 @@ describe('App', () => {
     await waitFor(() => expect((tile as HTMLButtonElement).disabled).toBe(true));
     expect(screen.getByText(/brew install blueutil/)).toBeTruthy();
   });
+
+  it('the camera switch blocks the camera and shows the approval step', async () => {
+    const { backend } = setup();
+    const spy = vi.spyOn(backend, 'setCameraBlocked');
+    const sw = await screen.findByRole('switch', { name: 'Camera' });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('Available to apps')).toBeTruthy();
+    await fireEvent.click(sw);
+    expect(spy).toHaveBeenCalledWith(true);
+    expect(await screen.findByText(/Approve “DeathstarOS: Camera Off”/)).toBeTruthy();
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('shows a blocked camera as off', async () => {
+    const { backend } = setup();
+    backend.state.camera = { value: { in_use: false, policy: 'blocked', pending: false }, error: null };
+    await fireEvent.click(await screen.findByRole('button', { name: 'Refresh now' }));
+    expect(await screen.findByText('Off for every app')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Camera' }).getAttribute('aria-checked')).toBe('false');
+  });
 });

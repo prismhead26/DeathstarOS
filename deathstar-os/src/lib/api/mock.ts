@@ -18,7 +18,7 @@ export function createMockBackend(opts: { latencyMs?: number } = {}): Backend & 
     wifi: ok(true),
     bluetooth: ok({ enabled: true, can_toggle: true }),
     brightness: ok(70),
-    camera_in_use: ok(false),
+    camera: ok({ in_use: false, policy: 'allowed', pending: false }),
     focus: ok(false),
   };
   const audio = () => state.audio.value!;
@@ -28,7 +28,10 @@ export function createMockBackend(opts: { latencyMs?: number } = {}): Backend & 
     state,
     async getSnapshot() {
       await wait();
-      return structuredClone(state);
+      const snap = structuredClone(state);
+      const cam = state.camera.value;
+      if (cam?.pending) state.camera = ok({ in_use: false, policy: 'blocked', pending: false });
+      return snap;
     },
     async setOutputVolume(v) {
       await wait();
@@ -62,6 +65,16 @@ export function createMockBackend(opts: { latencyMs?: number } = {}): Backend & 
     async setBrightness(l) {
       await wait();
       state.brightness = ok(l);
+    },
+    async setCameraBlocked(blocked) {
+      await wait();
+      // Like macOS: blocking waits for approval (approved on the next read here);
+      // allowing removes the restriction right away.
+      state.camera = ok(
+        blocked
+          ? { in_use: false, policy: 'allowed', pending: true }
+          : { in_use: false, policy: 'allowed', pending: false },
+      );
     },
     async openSettings() {
       await wait();

@@ -1,6 +1,11 @@
 {
   "identifier": "default",
-  "description": "Only the core window/event APIs. System access goes through the app's own commands.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "Core APIs plus window dragging (for the hidden title bar). System access goes through the app's own commands.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging"
+  ]
 }

@@ -48,6 +48,35 @@
   }
 }
 
+/*
+ * Native window (set by main.ts inside the app): the window itself is macOS
+ * "sidebar" vibrancy, drawn by the system compositor, so the page is
+ * transparent and cards are tinted glass on top of it. No CSS blur needed.
+ */
+:root.native {
+  --ds-bg: transparent;
+  --ds-surface: rgb(255 255 255 / 0.62);
+  --ds-surface-2: rgb(0 0 0 / 0.05);
+  --ds-track: rgb(0 0 0 / 0.1);
+  --ds-highlight: rgb(255 255 255 / 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root.native {
+    --ds-surface: rgb(40 40 48 / 0.55);
+    --ds-surface-2: rgb(255 255 255 / 0.07);
+    --ds-track: rgb(255 255 255 / 0.12);
+    --ds-highlight: rgb(255 255 255 / 0.06);
+  }
+}
+
+/* Follow the accent color picked in System Settings → Appearance. */
+@supports (color: AccentColor) {
+  :root.native {
+    --ds-accent: AccentColor;
+    --ds-ring: color-mix(in srgb, AccentColor 50%, transparent);
+  }
+}
+
 @theme inline {
   --color-bg: var(--ds-bg);
   --color-surface: var(--ds-surface);
@@ -72,7 +101,7 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --radius-card: 18px;
   --radius-control: 12px;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.18);
+  --shadow-card: inset 0 1px 0 var(--ds-highlight, transparent), 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.18);
   --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

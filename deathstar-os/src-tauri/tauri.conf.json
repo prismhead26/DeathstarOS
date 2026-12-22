@@ -1,6 +1,6 @@
 {
   "productName": "DeathstarOS",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.prismhead26.deathstaros",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -40,17 +40,26 @@
         "label": "main",
         "title": "DeathstarOS",
         "width": 440,
-        "height": 720,
+        "height": 760,
         "minWidth": 380,
         "minHeight": 480,
         "resizable": true,
         "center": true,
-        "backgroundColor": "#0b0b0f"
+        "transparent": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "windowEffects": {
+          "effects": [
+            "sidebar"
+          ],
+          "state": "followsWindowActiveState"
+        }
       }
     ],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
-    }
+    },
+    "macOSPrivateApi": true
   },
   "plugins": {}
 }

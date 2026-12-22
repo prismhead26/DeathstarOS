@@ -8,7 +8,7 @@ const snap = (vol: number, wifi: boolean, bright: number): Snapshot => ({
   wifi: ok(wifi),
   bluetooth: ok({ enabled: true, can_toggle: true }),
   brightness: ok(bright),
-  camera_in_use: ok(false),
+  camera: ok({ in_use: false, policy: 'allowed' as const, pending: false }),
   focus: ok(false),
 });
 

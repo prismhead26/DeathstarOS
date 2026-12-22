@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { SystemStore } from './system.svelte';
+import { POLL_IDLE_MS, POLL_MS, SystemStore } from './system.svelte';
 import { createMockBackend } from './api/mock';
 
 describe('SystemStore', () => {
@@ -88,21 +88,77 @@ describe('SystemStore', () => {
     expect(store.status).toBe('live');
   });
 
-  it('pauses polling while the window is hidden', async () => {
+  it('polls every 3 s with focus, every 15 s without, and not while hidden', async () => {
     const backend = createMockBackend();
     const spy = vi.spyOn(backend, 'getSnapshot');
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
     const store = new SystemStore(backend);
     const stop = store.start();
     await vi.advanceTimersByTimeAsync(0);
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-    await vi.advanceTimersByTimeAsync(9000);
     expect(spy).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(POLL_MS * 3);
+    expect(spy).toHaveBeenCalledTimes(4);
+
+    focus.mockReturnValue(false);
+    window.dispatchEvent(new Event('blur'));
+    await vi.advanceTimersByTimeAsync(POLL_IDLE_MS - 1);
+    expect(spy).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(spy).toHaveBeenCalledTimes(5);
+
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(POLL_IDLE_MS * 4);
+    expect(spy).toHaveBeenCalledTimes(5);
     expect(store.status).toBe('paused');
+
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    focus.mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(0);
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenCalledTimes(6);
     expect(store.status).toBe('live');
     stop();
+  });
+
+  it('an unchanged reading does not replace the state (no re-render)', async () => {
+    const store = new SystemStore(createMockBackend());
+    await store.refresh();
+    const before = store.snapshot;
+    await store.refresh();
+    expect(store.snapshot).toBe(before);
+  });
+
+  it('blocking the camera goes pending, then blocked once approved', async () => {
+    const backend = createMockBackend();
+    const spy = vi.spyOn(backend, 'setCameraBlocked');
+    const store = new SystemStore(backend);
+    await store.refresh();
+    const done = store.setCameraBlocked(true);
+    expect(store.cameraBusy).toBe(true);
+    expect(store.snapshot!.camera.value!.pending).toBe(true);
+    await done;
+    expect(spy).toHaveBeenCalledWith(true);
+    expect(store.cameraBusy).toBe(false);
+    vi.advanceTimersByTime(2000);
+    await store.refresh(); // macOS approved it
+    expect(store.snapshot!.camera.value).toMatchObject({ policy: 'blocked', pending: false, in_use: false });
+
+    await store.setCameraBlocked(false);
+    expect(spy).toHaveBeenLastCalledWith(false);
+    expect(store.snapshot!.camera.value).toMatchObject({ policy: 'allowed', pending: false });
+  });
+
+  it('a cancelled password prompt keeps the camera off and says so', async () => {
+    const backend = createMockBackend();
+    backend.state.camera = { value: { in_use: false, policy: 'blocked', pending: false }, error: null };
+    vi.spyOn(backend, 'setCameraBlocked').mockRejectedValue('Cancelled: the camera is still off.');
+    const store = new SystemStore(backend);
+    await store.refresh();
+    await store.setCameraBlocked(false);
+    expect(store.actionError.privacy).toBe('Cancelled: the camera is still off.');
+    expect(store.snapshot!.camera.value!.policy).toBe('blocked');
+    expect(store.cameraBusy).toBe(false);
   });
 });
