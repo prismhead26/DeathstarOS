@@ -57,6 +57,13 @@
     />
   {/if}
 
+  {#if sys.cameraReturned && !blocked}
+    <Notice
+      message="Camera is back on. Quit and reopen any app or browser that was open while it was off (Cmd+Q) so it finds the camera again."
+      action={{ label: 'Got it', run: () => (sys.cameraReturned = false) }}
+    />
+  {/if}
+
   {#if cam?.pending}
     <Notice
       message="Approve “DeathstarOS: Camera Off” in System Settings → Device Management to finish."

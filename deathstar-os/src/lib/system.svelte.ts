@@ -28,6 +28,8 @@ export class SystemStore {
 
   /** A camera change is waiting on macOS (approval or password prompt). */
   cameraBusy = $state(false);
+  /** Just turned the camera back on: apps opened while it was off must be reopened. */
+  cameraReturned = $state(false);
 
   readonly backend: Backend;
   #holds: Holds = {};
@@ -204,6 +206,7 @@ export class SystemStore {
     try {
       await this.#act('privacy', ['camera'], () => this.backend.setCameraBlocked(blocked));
       await this.refresh();
+      this.cameraReturned = !blocked && !this.actionError.privacy;
     } finally {
       this.cameraBusy = false;
     }

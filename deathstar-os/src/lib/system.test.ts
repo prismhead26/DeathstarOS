@@ -148,6 +148,7 @@ describe('SystemStore', () => {
     await store.setCameraBlocked(false);
     expect(spy).toHaveBeenLastCalledWith(false);
     expect(store.snapshot!.camera.value).toMatchObject({ policy: 'allowed', pending: false });
+    expect(store.cameraReturned).toBe(true); // reminds you to reopen apps
   });
 
   it('a cancelled password prompt keeps the camera off and says so', async () => {
@@ -160,5 +161,6 @@ describe('SystemStore', () => {
     expect(store.actionError.privacy).toBe('Cancelled: the camera is still off.');
     expect(store.snapshot!.camera.value!.policy).toBe('blocked');
     expect(store.cameraBusy).toBe(false);
+    expect(store.cameraReturned).toBe(false);
   });
 });
