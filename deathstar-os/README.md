@@ -44,7 +44,7 @@ The Camera switch uses the same control Apple, MDM tools and the DISA STIGs use:
 - **Off:** the app saves `DeathstarOS-Camera-Off.mobileconfig` to `~/Library/Application Support/com.prismhead26.deathstaros/` and hands it to macOS. macOS doesn't let any app install a profile silently, so approve it once in System Settings → General → Device Management (the app opens it for you).
 - **On:** the app removes the profile with `profiles remove`, behind the normal macOS password prompt.
 - You can also remove "DeathstarOS: Camera Off" yourself in Device Management at any time.
-- After turning it back on, quit and reopen apps (and browsers, for Meet/Zoom on the web) that were open while it was off: they keep their old "no camera" list. The app reminds you.
+- **On** also restarts macOS's camera services in the same password prompt. They come straight back and announce the camera as connected, so apps that were already open (a browser in a Meet call, Zoom, FaceTime) find it again without being reopened.
 - It blocks new camera use. An app that already had the camera open keeps it until you quit it (the app warns you when that happens).
 - Tested on macOS 27.2.1. Apple has marked this restriction as deprecated on Macs that aren't managed by an organization, so a future macOS may stop honoring it; the app reads the camera's real state, so it will show if that happens.
 

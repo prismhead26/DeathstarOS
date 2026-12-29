@@ -86,12 +86,31 @@ pub fn profile_path() -> Result<PathBuf, String> {
         .join("DeathstarOS-Camera-Off.mobileconfig"))
 }
 
-/// AppleScript that removes the profile behind the standard macOS admin
-/// password prompt. Fixed text: nothing from the UI goes into it.
-pub fn remove_script() -> String {
+/// macOS camera services. launchd restarts them at once, and coming back they
+/// announce the camera as newly connected, so apps that were already running
+/// (browsers in a Meet call, Zoom, FaceTime) find it again without a relaunch.
+/// Names differ by Mac and macOS version; missing ones are ignored.
+pub const CAMERA_SERVICES: &[&str] = &[
+    "VDCAssistant",
+    "AppleCameraAssistant",
+    "appleh13camerad",
+    "appleh16camerad",
+    "cameracaptured",
+];
+
+/// Shell command run as admin: remove the profile and, only if that worked,
+/// restart the camera services.
+pub fn remove_command() -> String {
     format!(
-        "do shell script \"/usr/bin/profiles remove -identifier {PROFILE_ID}\" with administrator privileges"
+        "/usr/bin/profiles remove -identifier {PROFILE_ID} && {{ /usr/bin/killall {} 2>/dev/null; true; }}",
+        CAMERA_SERVICES.join(" ")
     )
+}
+
+/// AppleScript that runs `remove_command` behind the standard macOS admin
+/// password prompt (one prompt). Fixed text: nothing from the UI goes into it.
+pub fn remove_script() -> String {
+    format!("do shell script \"{}\" with administrator privileges", remove_command())
 }
 
 #[cfg(test)]
@@ -141,5 +160,37 @@ mod tests {
         let s = remove_script();
         assert!(s.contains("/usr/bin/profiles remove -identifier com.prismhead26.deathstaros.camera-off"));
         assert!(s.ends_with("with administrator privileges"));
+        // No quote inside the command may break out of the AppleScript string.
+        assert!(!remove_command().contains('"'));
+    }
+
+    #[test]
+    fn camera_services_restart_only_after_a_successful_removal() {
+        let cmd = remove_command();
+        let (remove, restart) = cmd.split_once(" && ").expect("removal gates the restart");
+        assert!(remove.starts_with("/usr/bin/profiles remove"));
+        assert!(restart.contains("/usr/bin/killall VDCAssistant"));
+        assert!(restart.contains("appleh13camerad"));
+        // A service that doesn't exist on this Mac must not fail the whole action.
+        assert!(restart.trim_end().ends_with("true; }"));
+    }
+
+    #[test]
+    fn removal_and_restart_really_run_in_order() {
+        // Same shape, with stand-in programs, run through a real shell.
+        let out = std::process::Command::new("sh")
+            .arg("-c")
+            .arg("echo removed && { echo restarted; false 2>/dev/null; true; }")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "removed\nrestarted\n");
+        let failed = std::process::Command::new("sh")
+            .arg("-c")
+            .arg("false && { echo restarted; true; }")
+            .output()
+            .unwrap();
+        assert!(!failed.status.success(), "a failed removal is reported");
+        assert!(failed.stdout.is_empty(), "and nothing is restarted");
     }
 }

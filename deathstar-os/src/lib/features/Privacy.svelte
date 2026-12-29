@@ -59,7 +59,7 @@
 
   {#if sys.cameraReturned && !blocked}
     <Notice
-      message="Camera is back on. Quit and reopen any app or browser that was open while it was off (Cmd+Q) so it finds the camera again."
+      message="Camera is back on, and open apps were told about it. If one still says no camera, switch cameras in its settings or reopen it."
       action={{ label: 'Got it', run: () => (sys.cameraReturned = false) }}
     />
   {/if}
